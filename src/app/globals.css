@@ -1,0 +1,617 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==================================================================
+   DESIGN TOKENS — Glass Editorial
+   Format warna: kanal RGB "r g b" → dipakai sebagai rgb(var(--x) / a)
+   70% base · 20% ink + glass · 10% accent
+   ================================================================== */
+@layer base {
+  /* ---------- LIGHT MODE (default) ---------- */
+  :root {
+    color-scheme: light;
+
+    /* 70% — Putih Bersih #F8FAFC */
+    --color-base: 248 250 252;
+    --color-base-raised: 255 255 255;
+
+    /* 20% — Hitam/Abu Gelap #0F172A */
+    --color-ink: 15 23 42;
+    --color-ink-muted: 51 65 85;   /* slate-700 → kontras 10:1 di atas base */
+    --color-ink-subtle: 100 116 139; /* slate-500 → hanya untuk teks ≥14px/label */
+
+    /* Lapisan kaca: rgba(15,23,42,0.05) */
+    --glass-rgb: 15 23 42;
+    --glass-alpha: 0.05;
+    --glass-sheen: rgb(255 255 255 / 0.55);
+    --glass-border-rgb: 15 23 42;
+    --glass-border-alpha: 0.1;
+    --glass-inner: inset 0 1px 0 0 rgb(255 255 255 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+
+    /* 10% — Biru Cerah Tajam #0284C7 */
+    --color-accent: 2 132 199;
+    --color-accent-strong: 3 105 161; /* sky-700, untuk hover/teks kecil */
+    --color-accent-foreground: 255 255 255; /* putih di atas #0284C7 = 4.1:1 → pakai teks ≥16px semibold */
+
+    --shadow-glass: var(--glass-inner), 0 8px 32px -12px rgb(15 23 42 / 0.18);
+    --shadow-glass-lg: var(--glass-inner), 0 24px 64px -24px rgb(15 23 42 / 0.28);
+
+    --splatter-opacity: 0.22;
+    --splatter-ink-opacity: 0.06;
+
+    /* Drop-shadow figur karakter (Hero) */
+    --character-shadow-rgb: 15 23 42;
+    --character-shadow-alpha: 0.28;
+    --character-rim-alpha: 0.12;
+  }
+
+  /* ---------- DARK MODE ---------- */
+  .dark {
+    color-scheme: dark;
+
+    /* 70% — Hitam Pekat #090B10 */
+    --color-base: 9 11 16;
+    --color-base-raised: 17 20 28;
+
+    /* 20% — Putih/Abu Terang #F1F5F9 */
+    --color-ink: 241 245 249;
+    --color-ink-muted: 203 213 225;  /* slate-300 */
+    --color-ink-subtle: 148 163 184; /* slate-400 */
+
+    /* Lapisan kaca: rgba(255,255,255,0.07) */
+    --glass-rgb: 255 255 255;
+    --glass-alpha: 0.07;
+    --glass-sheen: rgb(255 255 255 / 0.06);
+    --glass-border-rgb: 255 255 255;
+    --glass-border-alpha: 0.12;
+    --glass-inner: inset 0 1px 0 0 rgb(255 255 255 / 0.1), inset 0 0 24px 0 rgb(255 255 255 / 0.03);
+
+    /* 10% — Biru Cerah Elektrik #38BDF8 */
+    --color-accent: 56 189 248;
+    --color-accent-strong: 125 211 252; /* sky-300 */
+    --color-accent-foreground: 9 11 16; /* teks gelap di atas #38BDF8 = 10:1 */
+
+    --shadow-glass: var(--glass-inner), 0 8px 32px -12px rgb(0 0 0 / 0.6);
+    --shadow-glass-lg: var(--glass-inner), 0 24px 64px -24px rgb(0 0 0 / 0.75);
+
+    --splatter-opacity: 0.28;
+    --splatter-ink-opacity: 0.08;
+
+    --character-shadow-rgb: 0 0 0;
+    --character-shadow-alpha: 0.65;
+    --character-rim-alpha: 0.28;
+  }
+
+  /* Offset anchor agar judul section tidak tertutup navbar melayang */
+  section[id] {
+    scroll-margin-top: 6.5rem;
+  }
+
+  * {
+    @apply border-glass-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply min-h-dvh bg-canvas font-sans text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.6;
+    /* Transisi warna halus saat berganti tema (diatur ThemeProvider) */
+    transition:
+      background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  ::selection {
+    background: rgb(var(--color-accent) / 0.25);
+    color: rgb(var(--color-ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-accent));
+    outline-offset: 3px;
+  }
+
+  h1, h2, h3 {
+    @apply font-display text-balance;
+  }
+}
+
+/* ==================================================================
+   COMPONENTS
+   ================================================================== */
+@layer components {
+  /* ---------- .glass-panel ---------------------------------------
+     Kaca buram (Nova Forge): blur-xl, tint sesuai mode, border 1px,
+     inner highlight agar tepi tetap tajam di atas bercak cat.        */
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    border-radius: theme("borderRadius.4xl");
+    border: 1px solid rgb(var(--glass-border-rgb) / var(--glass-border-alpha));
+    background:
+      linear-gradient(180deg, var(--glass-sheen) 0%, transparent 55%),
+      rgb(var(--glass-rgb) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: var(--shadow-glass);
+    transition:
+      background-color 0.4s ease,
+      border-color 0.4s ease,
+      box-shadow 0.4s ease;
+  }
+
+  /* Fallback bila backdrop-filter tidak didukung → panel lebih pekat */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel {
+      background: rgb(var(--color-base-raised) / 0.92);
+    }
+  }
+
+  .glass-panel-lg {
+    @apply glass-panel;
+    border-radius: theme("borderRadius.5xl");
+    box-shadow: var(--shadow-glass-lg);
+  }
+
+  /* ---------- .glass-pill ----------------------------------------
+     Tombol/badge kapsul. Hover → glow biru aksen (porsi 10%).      */
+  .glass-pill {
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold;
+    color: rgb(var(--color-ink));
+    border: 1px solid rgb(var(--glass-border-rgb) / var(--glass-border-alpha));
+    background: rgb(var(--glass-rgb) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: var(--glass-inner);
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .glass-pill:hover {
+    color: rgb(var(--color-accent-strong));
+    border-color: rgb(var(--color-accent) / 0.45);
+    background: rgb(var(--color-accent) / 0.1);
+    box-shadow:
+      var(--glass-inner),
+      0 0 0 1px rgb(var(--color-accent) / 0.25),
+      0 0 24px -4px rgb(var(--color-accent) / 0.5);
+  }
+
+  .glass-pill:active {
+    transform: scale(0.97);
+  }
+
+  .glass-pill:disabled,
+  .glass-pill[aria-disabled="true"] {
+    @apply pointer-events-none opacity-50;
+  }
+
+  /* Varian CTA utama: solid aksen (gunakan hemat — 1 per viewport) */
+  .glass-pill-accent {
+    @apply glass-pill;
+    color: rgb(var(--color-accent-foreground));
+    background: rgb(var(--color-accent));
+    border-color: transparent;
+  }
+
+  .glass-pill-accent:hover {
+    color: rgb(var(--color-accent-foreground));
+    background: rgb(var(--color-accent) / 0.9);
+  }
+
+  /* Varian solid ink (seperti tombol hitam "View My Work") */
+  .glass-pill-ink {
+    @apply glass-pill;
+    color: rgb(var(--color-base));
+    background: rgb(var(--color-ink));
+    border-color: transparent;
+  }
+
+  .glass-pill-ink:hover {
+    color: rgb(var(--color-base));
+    background: rgb(var(--color-ink) / 0.88);
+  }
+
+  /* ---------- .glass-icon ----------------------------------------
+     Floating icon rectangle (rail ikon Nova Forge).                 */
+  .glass-icon {
+    @apply inline-flex size-11 items-center justify-center rounded-2xl;
+    border: 1px solid rgb(var(--glass-border-rgb) / var(--glass-border-alpha));
+    background: rgb(var(--glass-rgb) / calc(var(--glass-alpha) * 1.6));
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: var(--shadow-glass);
+    transition: box-shadow 0.3s ease, color 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .glass-icon:hover {
+    color: rgb(var(--color-accent));
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-glass), 0 0 20px -4px rgb(var(--color-accent) / 0.45);
+  }
+
+  /* ---------- Tipografi editorial (Ashif) ------------------------ */
+  .eyebrow {
+    @apply font-sans text-eyebrow uppercase text-ink-muted;
+  }
+
+  /* Kata aksen miring berwarna, mis. "TRAINER." */
+  .headline-accent {
+    @apply font-accent font-normal italic text-accent;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- .paint-splatter ------------------------------------
+     Bercak cat abstrak. Bentuk = SVG mask, warna = background,
+     jadi otomatis ikut mode. Elemen dekoratif: selalu aria-hidden.
+     Pemakaian:
+       <div aria-hidden className="paint-splatter -left-24 top-10 size-[28rem]" />
+  ---------------------------------------------------------------- */
+  .paint-splatter {
+    --splatter-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M101 34c13-3 17 14 29 12s24-14 31-4-6 21 2 30 27 4 27 17-20 13-21 25 13 22 4 31-22-3-31 4-6 25-20 26-14-18-26-19-20 15-31 8 0-22-8-30-27-1-30-14 15-17 13-28-17-19-9-28 22 2 31-5 5-24 17-27c11-3 14 10 22 2z'/%3E%3Ccircle cx='172' cy='34' r='8'/%3E%3Ccircle cx='186' cy='58' r='4'/%3E%3Ccircle cx='24' cy='170' r='9'/%3E%3Ccircle cx='12' cy='146' r='4'/%3E%3Ccircle cx='150' cy='184' r='5'/%3E%3Ccircle cx='40' cy='26' r='5'/%3E%3Cpath d='M128 160c3 10 1 22 4 30 1 4 7 4 7 0 0-10-5-20-6-30z'/%3E%3C/svg%3E");
+
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    aspect-ratio: 1 / 1;
+    opacity: var(--splatter-opacity);
+    background:
+      radial-gradient(circle at 35% 35%, rgb(var(--color-accent-strong)) 0%, transparent 60%),
+      rgb(var(--color-accent));
+    -webkit-mask: var(--splatter-shape) center / contain no-repeat;
+    mask: var(--splatter-shape) center / contain no-repeat;
+    filter: blur(0.3px);
+    transition: opacity 0.4s ease, background-color 0.4s ease;
+  }
+
+  /* Bentuk kedua: semburan memanjang (cocok di sudut/tepi section) */
+  .paint-splatter-streak {
+    @apply paint-splatter;
+    --splatter-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'%3E%3Cpath d='M18 64c20-14 46-10 70-18s44-26 70-22 50 14 64 30-10 22-34 22-38 16-64 14-40-12-62-8-48 6-46-6 2-12 2-12z'/%3E%3Ccircle cx='226' cy='30' r='6'/%3E%3Ccircle cx='214' cy='96' r='4'/%3E%3Ccircle cx='10' cy='40' r='5'/%3E%3Ccircle cx='60' cy='104' r='6'/%3E%3Ccircle cx='120' cy='12' r='3'/%3E%3C/svg%3E");
+    aspect-ratio: 2 / 1;
+  }
+
+  /* Varian tinta netral (porsi 20%) untuk tekstur latar tanpa menambah biru */
+  .paint-splatter-ink {
+    background: rgb(var(--color-ink));
+    opacity: var(--splatter-ink-opacity);
+  }
+}
+
+/* ==================================================================
+   UTILITIES
+   ================================================================== */
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+
+  /* Tekstur grain halus di atas latar 70% */
+  .bg-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  }
+}
+
+/* ==================================================================
+   THEME TRANSITION (View Transitions API, dipicu ThemeProvider)
+   ================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Selama reveal melingkar, matikan transisi CSS agar tidak dobel */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* ==================================================================
+   LENIS SMOOTH SCROLL (direkomendasikan oleh Lenis)
+   ================================================================== */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Fallback tanpa Lenis: anchor CSS tetap halus */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ==================================================================
+   ACCESSIBILITY — hormati prefers-reduced-motion
+   ================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==================================================================
+   EXPERIENCE LAYER — boot, persona, kursor, kinetik, efek kategori
+   ================================================================== */
+:root {
+  --splat-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M101 34c13-3 17 14 29 12s24-14 31-4-6 21 2 30 27 4 27 17-20 13-21 25 13 22 4 31-22-3-31 4-6 25-20 26-14-18-26-19-20 15-31 8 0-22-8-30-27-1-30-14 15-17 13-28-17-19-9-28 22 2 31-5 5-24 17-27c11-3 14 10 22 2z'/%3E%3Ccircle cx='172' cy='34' r='8'/%3E%3Ccircle cx='186' cy='58' r='4'/%3E%3Ccircle cx='24' cy='170' r='9'/%3E%3Ccircle cx='12' cy='146' r='4'/%3E%3Ccircle cx='150' cy='184' r='5'/%3E%3Ccircle cx='40' cy='26' r='5'/%3E%3Cpath d='M128 160c3 10 1 22 4 30 1 4 7 4 7 0 0-10-5-20-6-30z'/%3E%3C/svg%3E");
+  --pixel-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M7 1h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM16 2h1v1h-1zM8 3h1v1h-1zM15 3h1v1h-1zM4 4h6v1h-6zM5 5h5v1h-5zM12 5h1v1h-1zM15 5h3v1h-3zM20 5h1v1h-1zM5 6h6v1h-6zM14 6h4v1h-4zM5 7h7v1h-7zM13 7h5v1h-5zM20 7h1v1h-1zM6 8h12v1h-12zM3 9h1v1h-1zM6 9h14v1h-14zM6 10h14v1h-14zM6 11h13v1h-13zM5 12h15v1h-15zM1 13h1v1h-1zM5 13h16v1h-16zM3 14h1v1h-1zM5 14h15v1h-15zM2 15h1v1h-1zM4 15h11v1h-11zM16 15h2v1h-2zM20 15h2v1h-2zM23 15h1v1h-1zM3 16h1v1h-1zM9 16h5v1h-5zM20 16h2v1h-2zM6 17h1v1h-1zM9 17h5v1h-5zM16 17h1v1h-1zM9 18h5v1h-5zM9 19h5v1h-5zM10 20h4v1h-4zM10 21h3v1h-3zM14 21h2v1h-2z'/%3E%3C/svg%3E");
+}
+
+/* Markup SSR boot disembunyikan bila sudah pernah boot (script inline) */
+html[data-boot-skip] #boot-screen { display: none; }
+
+/* Selama boot, kunci scroll */
+html:not([data-booted]) body { overflow: hidden; }
+
+.paint-mask {
+  -webkit-mask: var(--splat-shape) center / contain no-repeat;
+  mask: var(--splat-shape) center / contain no-repeat;
+}
+
+.boot-scanlines {
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+.boot-caret { height: 1em; vertical-align: -0.12em; animation: caret-blink 0.9s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+.boot-glitch::before,
+.boot-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.boot-glitch::before { color: #38BDF8; transform: translate(-3px, 0); clip-path: inset(0 0 55% 0); animation: glitch-a 1.2s steps(2) infinite; mix-blend-mode: screen; }
+.boot-glitch::after { color: #F43F5E; transform: translate(3px, 0); clip-path: inset(55% 0 0 0); animation: glitch-b 0.9s steps(2) infinite; mix-blend-mode: screen; }
+@keyframes glitch-a { 0%,100% { clip-path: inset(0 0 60% 0); transform: translate(-3px,-1px); } 33% { clip-path: inset(20% 0 40% 0); transform: translate(3px,1px); } 66% { clip-path: inset(70% 0 5% 0); transform: translate(-2px,0); } }
+@keyframes glitch-b { 0%,100% { clip-path: inset(60% 0 0 0); transform: translate(3px,1px); } 50% { clip-path: inset(10% 0 70% 0); transform: translate(-3px,-1px); } }
+
+.kbd {
+  display: inline-grid;
+  min-width: 1.4rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  border: 1px solid rgb(var(--glass-border-rgb) / 0.25);
+  background: rgb(var(--glass-rgb) / 0.08);
+  padding: 0.05rem 0.35rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ---------------- Kursor kuas ---------------- */
+html.has-brush-cursor,
+html.has-brush-cursor * { cursor: none !important; }
+html.has-brush-cursor :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+
+.cursor-ring {
+  border: 1.5px solid rgb(var(--color-accent) / 0.85);
+  background: rgb(var(--color-accent) / 0.06);
+  color: rgb(var(--color-accent-foreground));
+  backdrop-filter: blur(1px);
+  transition: background-color 0.25s, border-radius 0.3s;
+}
+.cursor-ring-view { background: rgb(var(--color-accent)); border-color: transparent; box-shadow: 0 0 40px -6px rgb(var(--color-accent) / 0.8); }
+.cursor-dot { width: 6px; height: 6px; border-radius: 9999px; background: rgb(var(--color-accent)); }
+html[data-persona="tech"] .cursor-ring { border-radius: 3px; }
+html[data-persona="tech"] .cursor-ring:not(.cursor-ring-view)::before,
+html[data-persona="tech"] .cursor-ring:not(.cursor-ring-view)::after {
+  content: ""; position: absolute; background: rgb(var(--color-accent) / 0.7);
+}
+html[data-persona="tech"] .cursor-ring:not(.cursor-ring-view)::before { left: 50%; top: -8px; bottom: -8px; width: 1px; }
+html[data-persona="tech"] .cursor-ring:not(.cursor-ring-view)::after { top: 50%; left: -8px; right: -8px; height: 1px; }
+html[data-persona="tech"] .cursor-dot { border-radius: 0; }
+
+.cursor-splat {
+  position: absolute;
+  background: rgb(var(--color-accent));
+  -webkit-mask: var(--splat-shape) center / contain no-repeat;
+  mask: var(--splat-shape) center / contain no-repeat;
+  animation: splat-pop 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.cursor-splat-tech { -webkit-mask-image: var(--pixel-shape); mask-image: var(--pixel-shape); }
+@keyframes splat-pop {
+  0% { transform: scale(0) rotate(var(--r)); opacity: 0.9; }
+  35% { transform: scale(1) rotate(var(--r)); opacity: 0.75; }
+  100% { transform: scale(1.08) rotate(var(--r)); opacity: 0; }
+}
+
+/* ---------------- Teks kinetik ---------------- */
+.kinetic-line { white-space: normal; }
+.kinetic-word { display: inline-block; white-space: nowrap; }
+.kinetic-char {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), font-variation-settings 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
+}
+
+/* ---------------- Ganti tema: cipratan cat ---------------- */
+html[data-theme-splash]::view-transition-new(root) {
+  -webkit-mask-image: var(--splat-shape);
+  mask-image: var(--splat-shape);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* ---------------- Efek kategori portfolio ---------------- */
+@keyframes playhead { from { left: 6%; } to { left: 94%; } }
+.video-playhead { animation: playhead 2.4s linear infinite; animation-play-state: paused; }
+.group:hover .video-playhead { animation-play-state: running; }
+@keyframes scan-y { 0% { top: -10%; } 100% { top: 110%; } }
+.scan-line { animation: scan-y 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+
+/* ==================================================================
+   PERSONA — DESIGNER ↔ TECH
+   ================================================================== */
+html:not([data-persona="tech"]) .tech-only { display: none !important; }
+html[data-persona="tech"] .designer-only { display: none !important; }
+
+html[data-persona="tech"] {
+  --font-display: var(--font-mono);
+}
+
+html[data-persona="tech"] body {
+  background-image:
+    linear-gradient(rgb(var(--color-accent) / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-accent) / 0.07) 1px, transparent 1px),
+    linear-gradient(rgb(var(--color-accent) / 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--color-accent) / 0.03) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  background-position: center top;
+}
+html[data-persona="tech"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(var(--color-ink) / 0.025) 0 1px, transparent 1px 4px);
+}
+
+html[data-persona="tech"] .font-display { letter-spacing: -0.045em; }
+html[data-persona="tech"] .text-display-xl { font-size: clamp(2.3rem, 6.2vw, 5.2rem); line-height: 0.95; }
+html[data-persona="tech"] .text-display-lg { font-size: clamp(2rem, 4.8vw, 3.6rem); line-height: 0.98; }
+
+html[data-persona="tech"] .headline-accent {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+html[data-persona="tech"] .headline-accent::before { content: "> "; opacity: 0.6; }
+html[data-persona="tech"] .headline-accent::after { content: "_"; animation: caret-blink 1s steps(1) infinite; }
+
+html[data-persona="tech"] .eyebrow { font-family: var(--font-mono), ui-monospace, monospace; letter-spacing: 0.08em; }
+html[data-persona="tech"] .eyebrow::before { content: "// "; color: rgb(var(--color-accent)); }
+
+/* Sudut kaca jadi tajam seperti panel UI teknis */
+html[data-persona="tech"] :is(.glass-panel, .glass-panel-lg) { border-radius: 0.75rem !important; }
+html[data-persona="tech"] :is(.glass-pill, .glass-pill-accent, .glass-pill-ink, .glass-icon) { border-radius: 0.4rem !important; }
+html[data-persona="tech"] :is(.glass-panel, .glass-panel-lg) {
+  border-color: rgb(var(--color-accent) / 0.22);
+}
+
+/* Bercak cat → bercak piksel */
+html[data-persona="tech"] :is(.paint-splatter, .paint-splatter-streak) {
+  --splatter-shape: var(--pixel-shape);
+  aspect-ratio: 1 / 1;
+  filter: none;
+}
+
+/* Foto karakter → hologram biru */
+html[data-persona="tech"] .persona-image img {
+  filter: grayscale(1) contrast(1.25) brightness(1.05) sepia(1) hue-rotate(160deg) saturate(2.4);
+}
+
+
+/* ---------------- Kursor ilustrasi (Designer) ---------------- */
+.cursor-art img { filter: drop-shadow(0 6px 10px rgb(2 132 199 / 0.35)) drop-shadow(0 0 12px rgb(56 189 248 / 0.45)); }
+.cursor-follower { will-change: transform, opacity; transition: opacity 0.35s ease; filter: drop-shadow(0 4px 8px rgb(15 23 42 / 0.25)); }
+.cursor-sticker {
+  position: absolute;
+  height: auto;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgb(15 23 42 / 0.25));
+  animation: sticker-pop 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes sticker-pop {
+  0% { transform: translate(0, 0) scale(0) rotate(0deg); opacity: 0; }
+  18% { transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.15) rotate(calc(var(--r) * 0.4)); opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.7) rotate(var(--r)); opacity: 0; }
+}
+
+
+/* ---------------- Kursor ilustrasi (Tech) ---------------- */
+.cursor-art-tech img { filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.55)) drop-shadow(0 0 14px rgb(56 189 248 / 0.75)); }
+.cursor-follower-tech { filter: drop-shadow(0 0 8px rgb(56 189 248 / 0.6)); }
+.cursor-sticker-tech { filter: drop-shadow(0 0 10px rgb(56 189 248 / 0.7)) brightness(1.08); }
+.cursor-energy-ring {
+  display: block;
+  width: 86px;
+  max-width: none;
+  translate: -50% -50%;
+  animation: energy-ring 2.6s ease-in-out infinite;
+}
+.dark .cursor-energy-ring { mix-blend-mode: screen; }
+@keyframes energy-ring {
+  0%, 100% { transform: rotate(-8deg) scale(0.92); opacity: 0.75; }
+  50% { transform: rotate(10deg) scale(1.06); opacity: 1; }
+}
+.cursor-platform {
+  position: absolute;
+  width: 150px;
+  max-width: none;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: platform-pulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dark .cursor-platform { mix-blend-mode: screen; }
+@keyframes platform-pulse {
+  0% { transform: scale(0.25); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* ---------------- Badge "View" kaca transparan (Designer) ---------------- */
+.view-glass {
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06));
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+  backdrop-filter: blur(6px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 8px 24px -10px rgb(15 23 42 / 0.45);
+}
+.view-glass-shine {
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: glass-shine 2.6s ease-in-out infinite;
+}
+@keyframes glass-shine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+.view-glass-word {
+  color: white;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.3));
+}
+.view-frame-handle {
+  background: white;
+  border: 1.5px solid rgb(var(--color-accent));
+}
+.view-frame-tag {
+  color: white;
+  background: rgb(var(--color-accent));
+}

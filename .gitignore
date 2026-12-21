@@ -1,0 +1,32 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+.DS_Store
+scripts/.sanity-asset-cache.json
+
+# Build produksi lokal (cek build tanpa mengganggu dev server)
+.next-build/
+
+# Log migrasi
+scripts/*.log
+
+# ------------------------------------------------------------------
+# Aset berat: sudah tersimpan di Sanity, tidak ikut ke GitHub/Vercel.
+# File tetap ada di komputer (dipakai sebagai cadangan saat dev).
+# ------------------------------------------------------------------
+public/Assets/Project/Feed/*
+!public/Assets/Project/Feed/121.png
+public/Assets/Project/Poster/
+public/Assets/Project/Leaflet/
+public/Assets/Project/Photografer/
+public/Assets/Project/Edit Video/
+
+# Foto profil yang tidak dipakai
+public/Assets/Background & Profile/*
+!public/Assets/Background & Profile/hero-pria.webp
+!public/Assets/Background & Profile/WhatsApp Image 2026-12-09 at 23.58.25.jpeg
+!public/Assets/Background & Profile/WhatsApp Image 2026-12-10 at 00.10.42.jpeg
+!public/Assets/Background & Profile/WhatsApp Image 2026-12-10 at 00.12.23.jpeg
